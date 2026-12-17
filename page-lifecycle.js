@@ -3,7 +3,8 @@
   'use strict';
   if (window.SKPage) return;
   const scopes = new Set();
-  function register(name, init) {
+  const definitions = new Map();
+  function activate(name, init) {
     const abort = new AbortController();
     const timers = new Set(), intervals = new Set(), frames = new Set(), observers = new Set();
     const cleanup = [];
@@ -33,12 +34,21 @@
     finally { EventTarget.prototype.addEventListener = original; }
   }
   window.SKPage = {
-    register,
+    register(name, init) {
+      definitions.set(name, init);
+      activate(name, init);
+    },
+    resume(name) {
+      const init = definitions.get(name);
+      if (!init) return false;
+      activate(name, init);
+      return true;
+    },
     dispose() {
       [...scopes].forEach(s => s.dispose());
       delete document.documentElement.dataset.securityScroll;
       document.documentElement.classList.remove('motion-ready');
-      for (const key of ['skNotify', 'skOpenDialog', 'skRevealEmail', 'skRevealPhone']) delete window[key];
+      for (const key of ['skNotify', 'skOpenDialog']) delete window[key];
     }
   };
 })();

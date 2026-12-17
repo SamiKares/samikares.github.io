@@ -9,10 +9,12 @@
   const pageNames = new Set(['index.html', 'cv.html', 'ai.html', 'photography.html']);
   const directory = new URL('.', location.href).pathname;
   const cache = new Map();
+  const loadedScripts = new Set([...document.querySelectorAll('script[src]')].map(node => node.src));
   let currentPath = location.pathname, busy = false, queued = null, activeAnimations = [];
   let scrollTimer;
   const pathOf = url => url.pathname.replace(/\/$/, '/index.html');
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const pieceCount = width => width < 600 ? 16 : width < 1000 ? 22 : 30;
   const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
   function routeFor(anchor) {
@@ -25,13 +27,15 @@
   function getPage(url) {
     const key = url.pathname + url.search;
     if (!cache.has(key)) {
-      const request = fetch(key, { credentials:'same-origin', signal:AbortSignal.timeout(5000) }).then(async response => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const request = fetch(key, { credentials:'same-origin', signal:controller.signal }).then(async response => {
         if (!response.ok) throw new Error('Page unavailable');
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         if (!doc.querySelector('main#main') || !doc.querySelector('.site-header')) throw new Error('Unexpected page');
         return html;
-      }).catch(error => { cache.delete(key); throw error; });
+      }).catch(error => { cache.delete(key); throw error; }).finally(() => clearTimeout(timeout));
       cache.set(key, request);
     }
     return cache.get(key).then(html => new DOMParser().parseFromString(html, 'text/html'));
@@ -51,7 +55,7 @@
     const scroll = scrollY;
     function clone(node) {
       if (node.nodeType !== Node.ELEMENT_NODE) return node.cloneNode(false);
-      if (/^(SCRIPT|NOSCRIPT|DIALOG|IFRAME)$/.test(node.tagName) || node.matches('.toast,.shield-flight,.progress-line,.skip-link')) return null;
+      if (/^(SCRIPT|NOSCRIPT|DIALOG|IFRAME)$/.test(node.tagName) || node.matches('.toast,.shield-flight,.progress-line,.skip-link') || node.hidden) return null;
       if (/^(SECTION|ARTICLE|FIGURE|HEADER|FOOTER)$/.test(node.tagName)) {
         const rect = node.getBoundingClientRect();
         if (rect.bottom < -60 || rect.top > height + 60) {
@@ -60,9 +64,18 @@
           return spacer;
         }
       }
+      // Freeze the interactive canvas once before cloning the page into facets.
+      if (node.matches('canvas.portrait-art')) {
+        const print = document.createElement('img');
+        print.className = node.className;
+        print.alt = '';
+        print.src = node.toDataURL('image/webp', .94);
+        return print;
+      }
       const copy = node.cloneNode(false);
       if (node.tagName === 'SVG') return node.cloneNode(true);
       if (node.tagName === 'IMG') { copy.loading = 'eager'; copy.src = node.currentSrc || node.src; }
+      if (node.tagName === 'INPUT') copy.setAttribute('value', node.value);
       for (const child of node.childNodes) { const result=clone(child); if(result) copy.append(result); }
       return copy;
     }
@@ -147,17 +160,24 @@
         {transform:pose(leaf,.53,1.1,.85),opacity:.96,offset:.65},
         {transform:pose(leaf,1),opacity:.42,offset:1}
       ];
-      const options={duration:incoming?800:650,delay:incoming?150-leaf.delay*.7:leaf.delay,easing:'cubic-bezier(.22,.65,.2,1)',fill:'both'};
+      const options={duration:incoming?560:430,delay:incoming?90-leaf.delay*.4:leaf.delay*.65,easing:'cubic-bezier(.22,.65,.2,1)',fill:'both'};
       const animation=tile.animate(frames,options);animations.push(animation);
       activeAnimations.push(animation,edge.animate([{opacity:0},{opacity:.85,offset:.4},{opacity:incoming?0:.7}],options));
     }
     return Promise.all(animations.map(a=>a.finished.catch(()=>{})));
   }
-  async function stylesFor(doc) {
+  async function stylesFor(doc, url) {
     await Promise.all([...doc.querySelectorAll('link[rel="stylesheet"]')].map(link=>{
-      const href=new URL(link.getAttribute('href'),location.href).href;
+      const href=new URL(link.getAttribute('href'),url).href;
       if([...document.querySelectorAll('link[rel="stylesheet"]')].some(old=>old.href===href)) return;
-      return new Promise((resolve,reject)=>{const node=link.cloneNode();node.onload=resolve;node.onerror=reject;document.head.append(node);});
+      return new Promise((resolve,reject)=>{
+        const node=link.cloneNode();
+        const timer=setTimeout(()=>{node.remove();reject(new Error('Stylesheet timed out'));},5000);
+        node.href=href;
+        node.onload=()=>{clearTimeout(timer);resolve();};
+        node.onerror=()=>{clearTimeout(timer);node.remove();reject(new Error('Stylesheet unavailable'));};
+        document.head.append(node);
+      });
     }));
   }
   async function mount(doc,url,pop,position) {
@@ -173,17 +193,22 @@
       const next=doc.querySelector(selector),current=document.querySelector(selector);if(next&&current) current.content=next.content;
     }
     document.querySelectorAll('script[data-route-module]').forEach(node=>node.remove());
-    const scripts=[];
     for(const script of doc.querySelectorAll('script[src]')) {
       const src=script.getAttribute('src');
       if(/^(page-lifecycle|fractal-geometry|fractal-navigation)\.js/.test(src)) continue;
       const resource=new URL(src,url);
       if(resource.origin!==location.origin) throw new Error('Unexpected page script');
-      scripts.push(new Promise((resolve,reject)=>{
+      // Reuse code already loaded; each page still gets a fresh, disposable scope.
+      if(loadedScripts.has(resource.href)) {
+        window.SKPage.resume(resource.pathname.split('/').pop().replace(/\.js$/,''));
+        continue;
+      }
+      // Load in document order: page modules depend on common and data modules.
+      await new Promise((resolve,reject)=>{
         const node=document.createElement('script');node.src=resource.href;node.async=false;node.dataset.routeModule='true';node.onload=resolve;node.onerror=reject;document.head.append(node);
-      }));
+      });
+      loadedScripts.add(resource.href);
     }
-    await Promise.all(scripts);
     let top=pop&&position?position[1]:0;
     root.dataset.fractalRestore = String(top);
     if(!pop&&url.hash){let target;try{target=document.getElementById(decodeURIComponent(url.hash.slice(1)));}catch{}if(target) top=target.getBoundingClientRect().top+scrollY-105;}
@@ -205,9 +230,10 @@
       for(const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
       const width=root.clientWidth,height=innerHeight;
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-      const geometry=window.SKFractalGeometry.create(width,height,seed,width<600?24:width<1000?36:52,origin||undefined);
+      const geometry=window.SKFractalGeometry.create(width,height,seed,pieceCount(width),origin||undefined);
+      document.dispatchEvent(new Event('sk:navigation-start'));
       const shot=snapshot(width,height);
-      const ready=getPage(url).then(async doc=>{await stylesFor(doc);return doc;});
+      const ready=getPage(url).then(async doc=>{await stylesFor(doc,url);return doc;});
       // Attach a rejection handler while the outgoing animation is in progress.
       ready.catch(()=>{});
       view=overlay(width,height,geometry);view.host.hidden=true;
@@ -223,12 +249,14 @@
       root.dataset.fractalDeparted=String(Math.round(performance.now()-started));
       root.dataset.fractalNavigation='transforming';
       const doc=await ready;
+      // The wire field covers the handover. Release the outgoing DOM before
+      // cloning the destination, so two full sets never occupy memory together.
+      outgoing.group.remove();
       await mount(doc,url,pop,position);
       root.dataset.fractalMounted=String(Math.round(performance.now()-started));
       view.style.textContent=pageCSS()+internalCSS;
       const next=snapshot(width,height);
       const incoming=fragments(view,next,geometry);
-      outgoing.group.remove();
       root.dataset.fractalNavigation='assembling';
       activeAnimations.push(view.wires.animate([{opacity:.7},{opacity:0}],{duration:650,delay:180,fill:'forwards'}));
       await animate(incoming,true);
@@ -245,6 +273,9 @@
       activeAnimations.forEach(a=>a.cancel());activeAnimations=[];
       root.dataset.fractalNavigation='idle';busy=false;
       document.querySelector('main')?.focus({preventScroll:true});
+      const announcement=document.createElement('div');
+      announcement.className='fractal-announcement';announcement.setAttribute('role','status');
+      announcement.textContent=document.title;document.body.append(announcement);
       document.dispatchEvent(new CustomEvent('sk:navigation-ready'));
       rememberScroll();
       if(queued){const next=queued;queued=null;navigate(next.url,next.options);}

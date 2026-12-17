@@ -6,7 +6,7 @@ window.SKPage.register('security-scroll', scope => {
   const IntersectionObserver = scope.observer(window.IntersectionObserver);
   const ResizeObserver = scope.observer(window.ResizeObserver);
 
-  const source = document.querySelector('.hero [data-part="cyber-security"]');
+  const source = document.querySelector('.system-panel [data-part="cyber-security"]');
   const dock = document.querySelector('#security-dock');
   const destination = dock?.querySelector('.shield-icon');
   if (!source || !destination) return;
