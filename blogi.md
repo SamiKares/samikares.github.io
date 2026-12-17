@@ -16,7 +16,7 @@ Varsinainen teksti. Voit lisätä [linkin](ai.html).
 
 # Mistä tiedän, että päivitys meni perille?
 2026-12-17 | Päätelaitehallinta | paivityksen-varmistus
-
+TOIM. HUOM. Nämä ovat placeholder liirumlaarums odottaen oikeaa kirjoitus motia/inspistä. Tulen tekemään ominkätösin oikeasti ne jatkossa.
 Asennusohjelma ilmoittaa onnistumisesta. Seuraavana aamuna haavoittuvuusskanneri löytää samalta koneelta edelleen vanhan ohjelmaversion. Kumpaa uskon?
 
 Ensimmäisenä katson kellonaikoja. Jos skannaus ajettiin maanantaina ja päivitys tiistaina, molemmat tulokset voivat pitää paikkansa. Siksi haluan nähdä raportissa myös havaintoajan.
@@ -31,7 +31,7 @@ Samaa kysymystä käsittelen [insinöörityössäni](ai.html#thesis). Miten yhdi
 
 # Kun kaksi laatikkoa kolmesta jatkaa matkaa
 2026-12-16 | Konenäkö | kolme-laatikkoa
-
+TOIM. HUOM. Nämä ovat placeholder liirumlaarums odottaen oikeaa kirjoitus motia/inspistä. Tulen tekemään ominkätösin oikeasti ne jatkossa.
 Yhdessä videoruudussa näkyy kaksi laatikkoa. Onko kolmas jäänyt linjalle vai peittääkö toinen laatikko sen hetkeksi?
 
 Konenäköprojektissa jaoin kuvan kolmeen seuranta-alueeseen. Kiinnostavin tieto syntyy, kun vertaan peräkkäisiä havaintoja. Jos lähtöalueella näkyi kolme laatikkoa, odotan saman erän saapumista seuraavalle alueelle.
