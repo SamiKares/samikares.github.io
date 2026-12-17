@@ -6,13 +6,13 @@
   window.SKFractalNavigation = true;
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const pageNames = new Set(['index.html', 'cv.html', 'ai.html', 'photography.html']);
+  const pageNames = new Set(['index.html', 'cv.html', 'ai.html', 'photography.html', 'blogi.html']);
   const directory = new URL('.', location.href).pathname;
   const cache = new Map();
   const loadedScripts = new Set([...document.querySelectorAll('script[src]')].map(node => node.src));
-  let currentPath = location.pathname, busy = false, queued = null, activeAnimations = [];
+  let currentPath = location.pathname + location.search, busy = false, queued = null, activeAnimations = [];
   let scrollTimer;
-  const pathOf = url => url.pathname.replace(/\/$/, '/index.html');
+  const pathOf = url => url.pathname.replace(/\/$/, '/index.html') + url.search;
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   const pieceCount = width => width < 600 ? 16 : width < 1000 ? 22 : 30;
   const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -184,7 +184,7 @@
     window.SKPage.dispose();
     for(const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     if(!pop) history.pushState({skScroll:[0,0]},'',url.href);
-    currentPath=url.pathname;
+    currentPath=url.pathname+url.search;
     const body=document.importNode(doc.body,true);
     body.querySelectorAll('script').forEach(node=>node.remove());
     body.inert=true;document.body.replaceWith(body);
@@ -209,6 +209,7 @@
       });
       loadedScripts.add(resource.href);
     }
+    if (document.body.classList.contains("blog-page")) await Promise.race([window.blogReady,delay(1800)]);
     let top=pop&&position?position[1]:0;
     root.dataset.fractalRestore = String(top);
     if(!pop&&url.hash){let target;try{target=document.getElementById(decodeURIComponent(url.hash.slice(1)));}catch{}if(target) top=target.getBoundingClientRect().top+scrollY-105;}

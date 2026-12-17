@@ -170,6 +170,7 @@ window.SKPage.register('common', scope => {
   const paletteResults = $('#palette-results');
   const routes = [
     { title: 'CV & osaaminen', hint: 'Sivu', href: 'index.html', words: 'etusivu työkokemus koulutus osaaminen cv' },
+    { title: 'Blogi', hint: 'Sivu', href: 'blogi.html', words: 'kirjoitukset artikkelit' },
     { title: 'Projektit', hint: 'Sivu', href: 'ai.html', words: 'koodi automaatio ai github projektit' },
     { title: 'Valokuva-arkisto', hint: 'Sivu', href: 'photography.html', words: 'valokuvaus skate lumi ihmiset' },
     { title: 'Ota yhteyttä', hint: 'Yhteys', href: 'index.html#yhteys', words: 'mail sähköposti yhteys contact' },
