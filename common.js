@@ -177,14 +177,14 @@ window.SKPage.register('common', scope => {
     { title: 'Lataa CV / PDF', hint: 'Tiedosto', href: 'assets/documents/sami-karesniemi-cv-20261124.pdf', words: 'resume ansioluettelo cv pdf' },
     {"title": "Data-Driven Endpoint Security", "hint": "Insinöörityö", "href": "ai.html#thesis", "words": "tietokanta cve kyberturvasyötteet intune endpoint opinnäytetyö"},
     {"title": "SOC Command Center Pro", "hint": "Projekti", "href": "ai.html#soc", "words": "fortinet tietoturva verkko"},
-    {"title": "Paikallinen konenäkö", "hint": "Projekti", "href": "ai.html#vision", "words": "kamerat hanwha opencv yolo"},
+    {"title": "Paikallinen konenäkö", "hint": "Projekti", "href": "ai.html#vision", "words": "kamera linjasto tuotanto kohteiden tunnistus seuranta poikkeamat erät paikallinen käsittely"},
     {"title": "SafetyScan", "hint": "Projekti", "href": "ai.html#safety", "words": "konenäkö turvavaruste kypärä liivi ppe"},
     {"title": "Laiteinventaarion tietokanta", "hint": "Projekti", "href": "ai.html#asset", "words": "m-files intune sophos entra inventaario"},
     {"title": "PowerShell-ohjatut Intune-päivitykset", "hint": "Projekti", "href": "ai.html#adobe", "words": "adobe reader acrobat powershell"},
     {"title": "CELL-7 Agent", "hint": "Projekti", "href": "ai.html#cell7", "words": "agentti llm nvd cve"},
     {"title": "Paikallinen dokumenttihaku", "hint": "Projekti", "href": "ai.html#rag", "words": "pdf haku dokumentti"},
     {"title": "Turvabotti", "hint": "Verkkosivu", "href": "https://turvabotti.com/", "words": "turvabotti projekti"},
-    {"title": "Konenäön selaindemo", "hint": "Demo", "href": "ai.html#lab", "words": "kamera roi opencv edge vision"}
+    {"title": "Konenäön selaindemo", "hint": "Demo", "href": "ai.html#lab", "words": "kamera seuranta-alue viive valvonta hälytys"}
   ];
   function renderRoutes() {
     const query = paletteInput.value.toLocaleLowerCase('fi').trim();
